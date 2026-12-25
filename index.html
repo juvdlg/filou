@@ -156,27 +156,26 @@ function bot(S,rnd){ // joueur automatique correct : sert à doser le nombre de 
 const MASKS=[()=>0,(x,y,w,h)=>(x===0||x===w-1)&&(y===0||y===h-1),(x,y,w,h)=>Math.abs(x-(w-1)/2)<1&&Math.abs(y-(h-1)/2)<1,(x,y,w,h)=>(x===0||x===w-1)&&Math.abs(y-(h-1)/2)<1,(x,y,w,h)=>Math.min(x,w-1-x)+Math.min(y,h-1-y)<2,(x,y,w,h)=>Math.min(x,w-1-x)===1&&Math.min(y,h-1-y)===2];
 function level(n,salt=0){
   const R=mulberry(n*7919+salt*104729+17),pick=a=>a[R()*a.length|0],hard=n%5===0;
-  const w=n<4?5:n<9?6:pick(n<15?[6,6,7]:n<30?[6,7,7,8,8]:[6,7,8,8]),h=n<4?6:n<9?6:pick(n<15?[6,7,7,8]:n<30?[7,8,8,9]:[7,8,9,10,10]),N=w*h,big=n<15?1:Math.max(1,N/46); // grandes grilles : objectifs plus gros
-  const S={w,h,nc:n<4?4:5,hole:Array(N).fill(false),ice:Array(N).fill(0),cell:Array(N).fill(null),goals:[],moves:99};
-  const m=n<6?MASKS[0]:pick(MASKS);for(let i=0;i<N;i++)S.hole[i]=!!m(i%w,i/w|0,w,h);
+  // réglé pour une joueuse experte : tout est là dès le niveau 1
+  const w=pick([6,7,8,8]),h=pick([7,8,9,10,10]),N=w*h,big=Math.max(1,N/46); // grandes grilles : objectifs plus gros
+  const S={w,h,nc:5,hole:Array(N).fill(false),ice:Array(N).fill(0),cell:Array(N).fill(null),goals:[],moves:99};
+  const m=pick(MASKS);for(let i=0;i<N;i++)S.hole[i]=!!m(i%w,i/w|0,w,h);
   const free=()=>{let i;do i=R()*N|0;while(S.hole[i]||S.cell[i]);return i};
-  let f=[];const all=['ice',...(n>=8?['stone']:[]),...(n>=12?['anchor']:[])];
-  if(n===4||n===5)f=['ice'];else if(n===8||n===9)f=['stone'];else if(n===12||n===13)f=['anchor'];
-  else if(n>5){f=[pick(all)];if(n>14&&(hard||R()<.45)){const g=pick(all);if(g!==f[0])f.push(g)}}
-  if(f.includes('ice')){let k=Math.round(Math.min(6+(n/4|0),16)*big),q=0;while(k--){const i=free();if(S.ice[i]<(n>18?2:1)){S.ice[i]++;q++}}S.goals.push({t:'ice',n:q})}
-  if(f.includes('stone')){const k=Math.round(Math.min(4+(n/8|0),9)*big);for(let j=0;j<k;j++)S.cell[free()]={k:'stone',hp:n>22&&R()<.5?2:1};S.goals.push({t:'stone',n:k})}
-  if(f.includes('anchor')){const k=Math.min(2+(n/20|0),4),xs=[...Array(w).keys()].sort(()=>R()-.5);let q=0;for(const x of xs){if(q===k)break;const c=[];for(let y=0;y<h;y++)if(!S.hole[y*w+x])c.push(y*w+x);if(!S.cell[c[0]]){S.cell[c[0]]={k:'anchor'};q++}}S.goals.push({t:'anchor',n:q})}
-  const cs=[...Array(S.nc).keys()].sort(()=>R()-.5).slice(0,Math.max(1,Math.min(n<3?2:3,4-f.length)-(f.length&&R()<.4?1:0)));
-  const base=Math.min(12+n*.6,30)*big;for(const c of cs)S.goals.push({t:'c'+c,n:Math.round(base*(.8+R()*.5))});
+  const all=['ice','stone','anchor'],f=[pick(all)];if(hard||R()<.65)f.push(pick(all.filter(x=>x!==f[0])));
+  if(f.includes('ice')){let k=Math.round(16*big),q=0;while(k--){const i=free();if(S.ice[i]<2){S.ice[i]++;q++}}S.goals.push({t:'ice',n:q})}
+  if(f.includes('stone')){const k=Math.round(9*big);for(let j=0;j<k;j++)S.cell[free()]={k:'stone',hp:R()<.5?2:1};S.goals.push({t:'stone',n:k})}
+  if(f.includes('anchor')){const k=3+(R()*2|0),xs=[...Array(w).keys()].sort(()=>R()-.5);let q=0;for(const x of xs){if(q===k)break;const c=[];for(let y=0;y<h;y++)if(!S.hole[y*w+x])c.push(y*w+x);if(!S.cell[c[0]]){S.cell[c[0]]={k:'anchor'};q++}}S.goals.push({t:'anchor',n:q})}
+  const cs=[...Array(S.nc).keys()].sort(()=>R()-.5).slice(0,Math.max(1,Math.min(3,4-f.length)-(f.length&&R()<.4?1:0)));
+  const base=30*big;for(const c of cs)S.goals.push({t:'c'+c,n:Math.round(base*(.8+R()*.5))});
   for(let i=0;i<N;i++)if(!S.hole[i]&&!S.cell[i])S.cell[i]={k:'dot',c:R()*S.nc|0};
   fill(S,R,-1);
-  const test=()=>{const runs=[];for(let k=0;k<15;k++){const B=clone(S),r=mulberry(n*31+k*977+salt);let t=0;while(!done(B)&&t<60){move(B,bot(B,r),r);t++}runs.push(t)}return runs.sort((a,b)=>a-b)[7]};
+  const test=()=>{const runs=[];for(let k=0;k<15;k++){const B=clone(S),r=mulberry(n*31+k*977+salt);let t=0;while(!done(B)&&t<60){move(B,bot(B,r),r);t++}runs.push(t)}return runs.sort((a,b)=>a-b)};
   // une partie doit rester courte : on allège les couleurs, sinon on tire un autre plateau
-  const cap=Math.min(18+n*.5,32);let med=test();
-  for(let k=0;k<2&&med>cap;k++){for(const g of S.goals)if(g.t[0]==='c')g.n=Math.max(8,Math.round(g.n*cap/med*.95));med=test()}
+  const cap=32;let t=test(),med=t[7];
+  for(let k=0;k<2&&med>cap;k++){for(const g of S.goals)if(g.t[0]==='c')g.n=Math.max(8,Math.round(g.n*cap/med*.95));t=test();med=t[7]}
   if(med>cap+2&&salt%1000<8)return level(n,salt+1);
-  const ease=Math.max(.98,1.4-n*.018)*(hard&&n>5?.9:1);
-  S.moves=Math.max(6,Math.ceil(med*ease));S.hard=hard&&n>5;S.total=S.moves;
+  // moins de coups que le joueur automatique moyen, mais toujours assez pour ses meilleures parties
+  S.moves=Math.max(8,t[2],Math.ceil(med*(hard?.82:.9)));S.hard=hard;S.total=S.moves;
   S.cell.forEach((o,i)=>{if(o){o.x=i%w;o.y=(i/w|0)-h-1.5}});
   return S}
 /*FIN ENGINE*/
@@ -204,7 +203,7 @@ const A=[
  s:()=>sky('#9fc6ee','#fde6e4')+C(90,160,40,'#fff7e0')+P('M-900 600L-60 380L60 500L210 330L400 520L640 380L1300 600V800H-900z','#b3c9ea')+P('M210 330L400 520L300 500L250 540z','#97b3dc')+P('M210 330l58 58l-26 0l-20 22l-22-20l-34 14z','#fff')+P('M-900 640Q0 540 220 620T1300 580V800H-900z','#dce8f8')+pine(40,650,1.5,'#2f7f6a','#20614f')+pine(350,640,1.25,'#2f7f6a','#20614f')+pine(300,700,.8,'#3c9279','#2a7059')+P('M-900 710Q200 640 1300 720V800H-900z','#fff')+[...Array(34)].map((_,i)=>C((i*i*37+i*83)%420-10,(i*i*53+i*131)%640,2+i%3*1.3,'#fff')).join('')}];
 /* ---------- sauvegarde ---------- */
 const KEY='filou1';
-let D={lvl:1,stars:{},amb:'auto',snd:true,mus:true,sym:false,day:'',run:0,game:null,st:{},mi:null,jk:2,rec:{}};
+let D={lvl:1,stars:{},amb:'auto',snd:true,mus:true,sym:false,day:'',run:0,game:null,st:{},mi:null,jk:2,rec:{},seen:[]};
 const load=d=>{if(d&&d.lvl)D={...D,...d}};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
@@ -224,17 +223,31 @@ const MUS={jardin:{b:92,w:'triangle',p:.8,a:[0,2,1,3,2,1,3,2],h:[[48,64,67,72],[
 nuit:{b:60,w:'sine',p:.55,a:[0,3,2,1,3,2,1,2],h:[[45,60,64,67],[41,57,64,69],[48,60,64,71],[40,59,64,67]]},
 ocean:{b:68,w:'sine',p:.7,a:[0,1,2,3,2,3,1,2],h:[[41,60,64,69],[40,59,62,67],[38,57,60,65],[48,59,64,67]]},
 desert:{b:78,w:'triangle',p:.65,a:[0,2,0,3,1,2,3,1],h:[[45,60,64,69],[43,59,62,67],[41,57,60,65],[40,59,64,67]]},
-hiver:{b:84,w:'bell',p:.75,a:[0,3,1,3,2,3,1,2],h:[[48,64,67,72],[45,64,69,72],[41,65,69,72],[43,62,67,71]]}};
+hiver:{b:84,w:'bell',p:.75,a:[0,3,1,3,2,3,1,2],h:[[48,64,67,72],[45,64,69,72],[41,65,69,72],[43,62,67,71]]},
+// défis ; d : batterie sur 8 temps (k grosse caisse, t tic)
+temps:{b:126,w:'triangle',p:.92,a:[0,1,2,3,2,1,2,3],d:'k-t-k-tt',h:[[45,60,64,69],[41,60,65,69],[48,60,64,67],[43,59,62,67]]},
+vingt:{b:72,w:'sine',p:.5,a:[0,2,3,1,0,3,2,1],d:'t---t---',h:[[45,59,64,69],[38,57,62,65],[41,57,64,69],[40,59,62,67]]},
+survie:{b:80,w:'triangle',p:.6,a:[0,0,1,0,2,0,1,3],d:'k--kk---',h:[[33,57,60,64],[33,57,60,65],[38,57,62,65],[40,56,59,64]]},
+jour:{b:108,w:'bell',p:.88,a:[0,2,3,2,1,3,2,3],d:'k-t-k-t-',h:[[48,64,67,72],[43,62,67,74],[45,64,69,72],[41,65,69,72]]}};
 const hz=m=>440*2**((m-69)/12);
 function voice(w,m,t,len,v,att){const o=ac.createOscillator(),g=ac.createGain();o.type=w;o.frequency.value=hz(m);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(bus);o.start(t);o.stop(t+len+.05)}
-let beat=0,when=0,lead=79;
+let noise;
+function drum(c,t,v){const g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+(c==='k'?.22:.06));g.connect(bus);let o;
+  if(c==='k'){o=ac.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+.12)}
+  else{if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.1,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}o=ac.createBufferSource();o.buffer=noise}
+  o.connect(g);o.start(t);o.stop(t+.25)}
+let beat=0,when=0,lead=79,tune='';
+// tempo : le chrono s'emballe à 10 secondes, la survie se tend à chaque pierre
+const heat=()=>tune==='temps'&&S.time>0&&S.time<=10?1.3:tune==='survie'?1+Math.min(10,S.cell.filter(o=>o?.k==='stone').length)*.05:1;
 function play(){
   if(!ac||ac.state!=='running'||!D.mus)return;
+  const now=$('game').hidden||!S?T.id:S.mode||(cur==='jour'?'jour':T.id);if(now!==tune){tune=now;beat=0}
   if(when<ac.currentTime)when=ac.currentTime+.08;
   while(when<ac.currentTime+.7){
-    const M=MUS[T.id],c=M.h[(beat>>4)%4],k=beat%8,st=30/M.b,bell=M.w==='bell',w=bell?'sine':M.w;
+    const M=MUS[tune],c=M.h[(beat>>4)%4],k=beat%8,st=30/(M.b*heat()),bell=M.w==='bell',w=bell?'sine':M.w;
     if(beat%16===0){voice('sine',c[0],when,st*15,.16,.3);for(const n of c.slice(1))voice('triangle',n-12,when,st*17,.035,st*4)}
     if(k===0||Math.random()<M.p){const n=c[M.a[k]]+(M.a[k]?0:12);voice(w,n,when,1.3,.085,.012);if(bell)voice('sine',n+24,when,.7,.02,.005)}
+    if(M.d&&M.d[k]!=='-')drum(M.d[k],when,M.d[k]==='k'?.2:.05);
     // mélodie improvisée, gamme pentatonique
     if(beat%2===0&&(beat>>5)%2&&Math.random()<.42){const P=[72,74,76,79,81,84,86,88];let i=P.indexOf(lead)+(Math.random()*5|0)-2;lead=P[Math.max(0,Math.min(7,i))];voice(w,lead,when+st*.02,1.8,.075,.02)}
     beat++;when+=st}}
@@ -247,14 +260,14 @@ const note=i=>261.6*2**(([0,2,4,7,9][i%5]+12*Math.min(3,i/5|0))/12);
 /* ---------- missions, défis, trophées ---------- */
 const s_=n=>n>1?'s':'';
 // clé du compteur, objectif, texte, niveau à partir duquel la mission peut sortir
-const POOL=[['loops',10,'Forme 10 carrés',2],['dots',300,'Efface 300 points',1],['long',3,'Relie 6 points ou plus, 3 fois',1],['wins',3,'Gagne 3 niveaux',1],['three',1,'Décroche 3 étoiles',1],['mode',1,'Joue un défi à record',2],
-['bombs',4,'Enferme 4 points dans des carrés',4],['ice',20,'Brise 20 couches de glace',7],['stone',12,'Casse 12 pierres',10],['anchor',3,'Fais descendre 3 ancres',14],['daily',1,'Réussis le défi du jour',10]];
+const POOL=[['loops',20,'Forme 20 carrés',1],['dots',600,'Efface 600 points',1],['long',6,'Relie 6 points ou plus, 6 fois',1],['wins',3,'Gagne 3 niveaux',1],['three',1,'Décroche 3 étoiles',1],['mode',1,'Joue un défi à record',1],
+['bombs',8,'Enferme 8 points dans des carrés',1],['ice',35,'Brise 35 couches de glace',1],['stone',20,'Casse 20 pierres',1],['anchor',6,'Fais descendre 6 ancres',1],['daily',1,'Réussis le défi du jour',1]];
 const TRO=[['Carrés formés',[25,150,600],()=>D.st.loops],['Points enfermés',[10,60,250],()=>D.st.bombs],['Niveaux gagnés',[10,40,100],()=>Object.keys(D.stars).length],['Niveaux à 3 étoiles',[5,25,75],()=>Object.values(D.stars).filter(n=>n===3).length],['Défis du jour réussis',[3,15,50],()=>D.st.daily],['Missions accomplies',[5,30,120],()=>D.st.miss]];
 const MODES={temps:{n:'Contre-la-montre',d:'60 secondes. Chaque carré ajoute 1 seconde.',w:7,h:8},vingt:{n:'Vingt coups',d:'20 coups pour effacer un maximum de points.',w:7,h:8},survie:{n:'Survie',d:'10 coups. Un carré ne coûte rien, mais une pierre arrive tous les 3 coups.',w:6,h:7}};
 function missions(){
   if(D.mi?.day!==today()){const R=mulberry(+today().replaceAll('-','')),l=POOL.filter(m=>D.lvl>=m[3]),a=[];while(a.length<3)a.push(l.splice(R()*l.length|0,1)[0]);
     D.mi={day:today(),l:a.map(([k,n,t])=>({k,n,t,v:0,ok:false}))};save()}
-  for(const m of D.mi.l)m.t=POOL.find(q=>q[0]===m.k)?.[2]||m.t;
+  for(const m of D.mi.l){const q=POOL.find(q=>q[0]===m.k);if(q&&!m.ok){m.n=q[1];m.t=q[2]}}
   return D.mi.l}
 function count(o){ // ajoute aux compteurs, renvoie les missions tout juste réussies
   const w=[];for(const k in o)D.st[k]=(D.st[k]||0)+o[k];
@@ -291,7 +304,7 @@ $('amb').onclick=e=>{const b=e.target.closest('button');if(b){D.amb=b.dataset.a;
 $('snd').onclick=()=>{D.snd=!D.snd;save();home();tone(523)};$('mus').onclick=()=>{D.mus=!D.mus;save();home();music()};$('sym').onclick=()=>{D.sym=!D.sym;save();home()};
 $('back').onclick=()=>{keep();home()};$('redo').onclick=()=>start(cur);
 /* ---------- partie ---------- */
-const HINT={1:'Relie les points voisins de même couleur.',2:'Forme un carré : toute la couleur disparaît !',3:'Un grand carré fait exploser les points qu’il enferme.',4:'Efface les points posés sur la glace pour la briser.',8:'Efface des points à côté des pierres pour les casser.',12:'Fais descendre les ancres jusqu’en bas.'};
+const HINT={1:'Forme un carré : toute la couleur disparaît !',2:'Un grand carré fait exploser les points qu’il enferme.'},NEW={ice:'Glace : efface les points posés dessus.',stone:'Pierres : efface des points juste à côté.',anchor:'Ancres : fais-les descendre jusqu’en bas.'};
 const keep=()=>{if(S?.mode){save();return}if(S&&!done(S)&&S.moves>0&&S.moves<S.total)D.game={id:cur,day:today(),S};else if(D.game?.id===cur)D.game=null;save()};
 function start(id,resume){
   cur=id;const g=D.game,n=id==='jour'?30:id;
@@ -301,7 +314,8 @@ function start(id,resume){
   rnd=Math.random;path=[];fx=[];rings=[];busy=false;theme(id==='jour'?new Date().getDate()*5:MODES[id]?sel:id);
   $('home').hidden=true;$('over').hidden=true;$('game').hidden=false;
   $('name').innerHTML=MODES[id]?MODES[id].n:id==='jour'?'Défi du jour':'Niveau '+n+(S.hard?'<small>Difficile</small>':'');
-  const tip=HINT[id]||MODES[id]?.d;$('hint').innerHTML=tip?`<span>${tip}</span>`:'';
+  const nw=Object.keys(NEW).filter(k=>!D.seen.includes(k)&&S.goals.some(g=>g.t===k));D.seen=[...D.seen,...nw];
+  const tip=nw.map(k=>NEW[k]).join('<br>')||HINT[id]||MODES[id]?.d;$('hint').innerHTML=tip?`<span>${tip}</span>`:'';
   hud();size();last=0;if(!raf)raf=requestAnimationFrame(frame)}
 const GI={ice:()=>'<rect x="4" y="4" width="22" height="22" rx="6" fill="#a9dcf5" stroke="#5fb0dc" stroke-width="2"/><path d="M10 18l8-8M15 21l6-6" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>',stone:()=>'<path d="M5 21L7 10l8-6 8 4 3 10-5 7H9z" fill="#8d8a94"/><path d="M15 4l8 4 3 10-5 7-5-9z" fill="#6d6a76"/>',anchor:()=>'<g fill="none" stroke="var(--text)" stroke-width="3" stroke-linecap="round"><circle cx="15" cy="7" r="3"/><path d="M15 10v15M10 14h10M5 18q2 8 10 8t10-8"/></g>'};
 const SY=['M10 15h10M15 10v10','M15 9.500l5.500 10h-11z','M10.500 10.500h9v9h-9z','M10 12.500h10M10 17.500h10','M11 11l8 8M19 11l-8 8'];
