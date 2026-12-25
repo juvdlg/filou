@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Filou</title>
-<meta name="claude:search" content="Filou est un jeu de réflexion mobile en français : on relie du doigt des points de même couleur, on ferme des boucles et on remplit des objectifs en un nombre limité de coups. Niveaux infinis, missions quotidiennes, défis à record, trophées, glace, pierres et ancres, avec cinq ambiances illustrées. Puzzle de type connecter les points, dots, match.">
+<meta name="claude:search" content="Filou est un jeu de réflexion mobile en français : on relie du doigt des points de même couleur, on forme des carrés et on remplit des objectifs en un nombre limité de coups. Niveaux infinis, missions quotidiennes, défis à record, trophées, glace, pierres et ancres, avec cinq ambiances illustrées. Puzzle de type connecter les points, dots, match.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -247,13 +247,14 @@ const note=i=>261.6*2**(([0,2,4,7,9][i%5]+12*Math.min(3,i/5|0))/12);
 /* ---------- missions, défis, trophées ---------- */
 const s_=n=>n>1?'s':'';
 // clé du compteur, objectif, texte, niveau à partir duquel la mission peut sortir
-const POOL=[['loops',10,'Ferme 10 boucles',2],['dots',300,'Efface 300 points',1],['long',3,'Relie 6 points ou plus, 3 fois',1],['wins',3,'Gagne 3 niveaux',1],['three',1,'Décroche 3 étoiles',1],['mode',1,'Joue un défi à record',2],
-['bombs',4,'Enferme 4 points dans des boucles',4],['ice',20,'Brise 20 couches de glace',7],['stone',12,'Casse 12 pierres',10],['anchor',3,'Fais descendre 3 ancres',14],['daily',1,'Réussis le défi du jour',10]];
-const TRO=[['Boucles fermées',[25,150,600],()=>D.st.loops],['Points enfermés',[10,60,250],()=>D.st.bombs],['Niveaux gagnés',[10,40,100],()=>Object.keys(D.stars).length],['Niveaux à 3 étoiles',[5,25,75],()=>Object.values(D.stars).filter(n=>n===3).length],['Défis du jour réussis',[3,15,50],()=>D.st.daily],['Missions accomplies',[5,30,120],()=>D.st.miss]];
-const MODES={temps:{n:'Contre-la-montre',d:'60 secondes. Chaque boucle ajoute 1 seconde.',w:7,h:8},vingt:{n:'Vingt coups',d:'20 coups pour effacer un maximum de points.',w:7,h:8},survie:{n:'Survie',d:'10 coups. Une boucle ne coûte rien, mais une pierre arrive tous les 3 coups.',w:6,h:7}};
+const POOL=[['loops',10,'Forme 10 carrés',2],['dots',300,'Efface 300 points',1],['long',3,'Relie 6 points ou plus, 3 fois',1],['wins',3,'Gagne 3 niveaux',1],['three',1,'Décroche 3 étoiles',1],['mode',1,'Joue un défi à record',2],
+['bombs',4,'Enferme 4 points dans des carrés',4],['ice',20,'Brise 20 couches de glace',7],['stone',12,'Casse 12 pierres',10],['anchor',3,'Fais descendre 3 ancres',14],['daily',1,'Réussis le défi du jour',10]];
+const TRO=[['Carrés formés',[25,150,600],()=>D.st.loops],['Points enfermés',[10,60,250],()=>D.st.bombs],['Niveaux gagnés',[10,40,100],()=>Object.keys(D.stars).length],['Niveaux à 3 étoiles',[5,25,75],()=>Object.values(D.stars).filter(n=>n===3).length],['Défis du jour réussis',[3,15,50],()=>D.st.daily],['Missions accomplies',[5,30,120],()=>D.st.miss]];
+const MODES={temps:{n:'Contre-la-montre',d:'60 secondes. Chaque carré ajoute 1 seconde.',w:7,h:8},vingt:{n:'Vingt coups',d:'20 coups pour effacer un maximum de points.',w:7,h:8},survie:{n:'Survie',d:'10 coups. Un carré ne coûte rien, mais une pierre arrive tous les 3 coups.',w:6,h:7}};
 function missions(){
   if(D.mi?.day!==today()){const R=mulberry(+today().replaceAll('-','')),l=POOL.filter(m=>D.lvl>=m[3]),a=[];while(a.length<3)a.push(l.splice(R()*l.length|0,1)[0]);
     D.mi={day:today(),l:a.map(([k,n,t])=>({k,n,t,v:0,ok:false}))};save()}
+  for(const m of D.mi.l)m.t=POOL.find(q=>q[0]===m.k)?.[2]||m.t;
   return D.mi.l}
 function count(o){ // ajoute aux compteurs, renvoie les missions tout juste réussies
   const w=[];for(const k in o)D.st[k]=(D.st[k]||0)+o[k];
@@ -290,7 +291,7 @@ $('amb').onclick=e=>{const b=e.target.closest('button');if(b){D.amb=b.dataset.a;
 $('snd').onclick=()=>{D.snd=!D.snd;save();home();tone(523)};$('mus').onclick=()=>{D.mus=!D.mus;save();home();music()};$('sym').onclick=()=>{D.sym=!D.sym;save();home()};
 $('back').onclick=()=>{keep();home()};$('redo').onclick=()=>start(cur);
 /* ---------- partie ---------- */
-const HINT={1:'Relie les points voisins de même couleur.',2:'Ferme une boucle : toute la couleur disparaît !',3:'Une grande boucle fait exploser les points qu’elle enferme.',4:'Efface les points posés sur la glace pour la briser.',8:'Efface des points à côté des pierres pour les casser.',12:'Fais descendre les ancres jusqu’en bas.'};
+const HINT={1:'Relie les points voisins de même couleur.',2:'Forme un carré : toute la couleur disparaît !',3:'Un grand carré fait exploser les points qu’il enferme.',4:'Efface les points posés sur la glace pour la briser.',8:'Efface des points à côté des pierres pour les casser.',12:'Fais descendre les ancres jusqu’en bas.'};
 const keep=()=>{if(S?.mode){save();return}if(S&&!done(S)&&S.moves>0&&S.moves<S.total)D.game={id:cur,day:today(),S};else if(D.game?.id===cur)D.game=null;save()};
 function start(id,resume){
   cur=id;const g=D.game,n=id==='jour'?30:id;
