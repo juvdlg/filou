@@ -49,8 +49,15 @@ p{margin:0}
 .lvl.hard{border-radius:20px}.lvl.now{background:var(--panel);color:var(--text);box-shadow:0 0 0 6px var(--go),0 11px 0 0 var(--deep)}
 .lvl:disabled{background:var(--cell);color:var(--text);box-shadow:0 0 0 4px var(--panel),0 7px 0 0 var(--deep);width:52px;height:52px;margin:-26px;cursor:default}
 .lvl .stars{position:absolute;left:-10px;right:-10px;top:56px;gap:1px;height:24px;background:var(--panel);border-radius:20px;align-items:center}
-.lvl .pin{position:absolute;left:50%;bottom:56px;margin-left:-38px;pointer-events:none}
-@media(prefers-reduced-motion:no-preference){.pin{animation:hop 1.6s ease-in-out infinite}.pin .wink{transform-origin:34px 37.5px;animation:wink 4.2s infinite}@keyframes wink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}@keyframes hop{50%{transform:translateY(-7px)}}}
+.lvl.sel{outline:4px solid var(--go);outline-offset:9px}.lvl.now.sel{outline-offset:10px}
+#map>#cat{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:3}#cat>div{position:absolute;left:-58px;bottom:-4px;width:116px;transform-origin:50% 100%}
+.filou{display:block;width:100%;overflow:visible}
+@media(prefers-reduced-motion:no-preference){.wink{transform-origin:34px 37.5px;animation:wink 4.2s infinite}@keyframes wink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+.tail{transform-origin:36px 54px;animation:tail 1.8s ease-in-out infinite alternate}@keyframes tail{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.go .bob{animation:bob .3s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-2.5px)}}
+.go .lg{animation:lg .6s ease-in-out infinite alternate}.go .lg.b{animation-delay:-.6s}@keyframes lg{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
+.go .sh{animation:sh 1.2s linear infinite}.go .sh.b{animation-delay:-.6s}@keyframes sh{0%{transform:rotate(4deg)}50%{transform:rotate(6deg)}75%{transform:rotate(48deg)}100%{transform:rotate(4deg)}}
+.peek.go{animation:strut 9s linear infinite}@keyframes strut{0%{transform:translateX(-95px)}46%{transform:translateX(95px)}50%{transform:translateX(95px) scaleX(-1)}96%{transform:translateX(-95px) scaleX(-1)}100%{transform:translateX(-95px)}}}
 header{position:absolute;top:0;left:0;right:0;max-width:560px;margin:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 0;display:flex;justify-content:space-between;pointer-events:none}
 .chip{background:var(--panel);color:var(--text);border-radius:20px;padding:8px 16px;pointer-events:auto;display:flex;flex-direction:column;justify-content:center;min-height:56px}.chip small{font-size:14px}
 #purse{flex-direction:row;align-items:center;gap:8px;font-size:20px;font-weight:600}#purse svg{margin:0}
@@ -58,7 +65,7 @@ footer{position:absolute;left:0;right:0;bottom:0;background:var(--panel);color:v
 footer .big{width:min(72%,300px);margin-top:-32px;box-shadow:0 0 0 9px var(--panel);min-height:64px;line-height:1.15}
 footer nav{display:flex;margin-top:12px}footer nav button{flex:1;font-size:13px;position:relative;padding:4px 0;opacity:.8}footer nav [aria-current]{opacity:1;font-weight:600}
 .duo{display:flex;gap:8px;pointer-events:auto}#gear{min-width:56px;padding:0}
-.peek{position:absolute;left:50%;top:-93px;margin-left:-75px;pointer-events:none}.with{position:relative;margin-top:84px}.tale{width:100%;display:block}
+.peek{position:absolute;left:50%;top:-87px;width:120px;margin-left:-60px;pointer-events:none}.peek .ball{position:absolute;left:112px;bottom:-3px;width:44px;overflow:visible}.with{position:relative;margin-top:84px}.tale{width:100%;display:block}
 #hunt{position:fixed;inset:0;background:var(--sky);display:flex;flex-direction:column}
 .ht{display:flex;align-items:center;gap:10px;background:var(--panel);color:var(--text);padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;z-index:1}.ht .round{background:var(--cell)}
 #hl{display:flex;flex:1;justify-content:space-around}#hl span{position:relative;border-radius:14px;background:var(--cell);padding:4px}#hl .ok{opacity:.35}#hl svg{display:block}
@@ -238,7 +245,7 @@ const A=[
 const FREE=5,has=a=>A.indexOf(a)<FREE||D.own.includes(a.id);
 /* ---------- sauvegarde ---------- */
 const KEY='filou1';
-let D={lvl:1,stars:{},amb:'auto',snd:true,mus:true,sym:false,day:'',run:0,game:null,st:{},mi:null,jk:2,rec:{},hunt:null,seen:[],p:null,bag:{hammer:1,wand:1,mix:1},own:[],shape:'pelote',tale:0};
+let D={lvl:1,stars:{},amb:'auto',snd:true,mus:true,sym:false,day:'',run:0,game:null,st:{},mi:null,jk:2,rec:{},hunt:null,seen:[],p:null,bag:{hammer:1,wand:1,mix:1},own:[],shape:'pelote',tale:0,at:0};
 const load=d=>{if(d&&d.lvl)D={...D,...d}};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
@@ -360,8 +367,11 @@ const star=(on,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d=
 const stars=(n,s)=>[1,2,3].map(i=>star(i<=n,s)).join('');
 // le chaton Filou, cadre 68 x 68
 const KIT='<path d="M12.500 34Q7.500 9 12 7Q17 7 30 21.500zM55.500 34Q60.500 9 56 7Q51 7 38 21.500z" fill="#ee8f3e"/><path d="M14.800 26Q12 13.500 14 12.500Q17.500 13 24.500 21.500zM53.200 26Q56 13.500 54 12.500Q50.500 13 43.500 21.500z" fill="#ffb3a6"/><path d="M11 37.500Q11 20 34 20T57 37.500Q57 55 34 55T11 37.500z" fill="#f7a452"/><path d="M20 32.500q3.500-3.500 7.500-.8M48 32.500q-3.500-3.500-7.500-.8" fill="none" stroke="#ffd9a6" stroke-width="2.600" stroke-linecap="round"/><path d="M34 21v7M29 21.200l1.200 6M39 21.200l-1.200 6M24 23l2.500 4M44 23l-2.500 4M11.800 40.500l4.500.8M12.800 45.500l4.500-.6M56.200 40.500l-4.500.8M55.200 45.500l-4.500-.6" fill="none" stroke="#d8702a" stroke-width="2.200" stroke-linecap="round"/><path d="M34 39q3 1 5 4q6 1 5.500 5.500Q43 54 34 54t-10.500-5.500Q23 44 29 43q2-3 5-4z" fill="#fff3e2"/><g class="wink"><circle cx="23.5" cy="37.500" r="6" fill="#4a2a1c"/><circle cx="23.5" cy="37.500" r="5.200" fill="#b9cf5a"/><ellipse cx="23.5" cy="37.700" rx="3.700" ry="4.300" fill="#231820"/><circle cx="25.3" cy="35.400" r="1.900" fill="#fff"/><circle cx="21.9" cy="39.900" r=".9" fill="#fff"/><circle cx="44.5" cy="37.500" r="6" fill="#4a2a1c"/><circle cx="44.5" cy="37.500" r="5.200" fill="#b9cf5a"/><ellipse cx="44.5" cy="37.700" rx="3.700" ry="4.300" fill="#231820"/><circle cx="46.3" cy="35.400" r="1.900" fill="#fff"/><circle cx="42.9" cy="39.900" r=".9" fill="#fff"/></g><g fill="#ff8f8a" opacity=".6"><ellipse cx="18.500" cy="46.500" rx="3.400" ry="2"/><ellipse cx="49.500" cy="46.500" rx="3.400" ry="2"/></g><path d="M31.500 43Q34 42 36.500 43Q35.800 45.700 34 46Q32.200 45.700 31.500 43z" fill="#ee7480"/><path d="M29.800 47.600q2.100 2.600 4.200-.6q2.100 3.200 4.200.6" fill="none" stroke="#8a4a30" stroke-width="1.500" stroke-linecap="round"/><path d="M23 47l-11-1.500M23 49.500l-10 2M45 47l11-1.500M45 49.500l10 2" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".9"/>';
-// Filou qui dépasse du panneau, les pattes sur le bord ; content ou emmêlé dans la laine
-const peek=(c,sad)=>`<svg class="peek" width="150" height="112" viewBox="0 0 150 112" aria-hidden="true"><g transform="translate(20 -8) scale(1.62)">${KIT}</g>${sad?`<path d="M34 34Q75 8 118 40Q96 24 70 36T36 62M118 40q10 20-6 34" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`:''}<g fill="#fff8ee" stroke="#e9a052" stroke-width="2"><path d="M22 96q0-14 14-14t14 14t-14 14t-14-14z"/><path d="M100 96q0-14 14-14t14 14t-14 14t-14-14z"/></g><path d="M32 101v6M40 101v6M110 101v6M118 101v6" stroke="#e9a052" stroke-width="2" stroke-linecap="round"/></svg>`;
+// Filou en entier (cadre 140 x 104, pieds en bas) : pattes à deux articulations, animées en CSS
+const leg=(x,c,k)=>`<g class="lg ${k}" style="transform-origin:${x}px 64px"><path d="M${x} 64V81" stroke="${c}" stroke-width="13" stroke-linecap="round"/><g class="sh ${k}" style="transform-origin:${x}px 81px"><path d="M${x} 81V94" stroke="${c}" stroke-width="10" stroke-linecap="round"/><path d="M${x-5} 100V96q0-6 6-6q9 0 10 10z" fill="#fff3e2"/></g></g>`;
+const chat=()=>`<svg class="filou" viewBox="0 0 140 104" fill="none" aria-hidden="true">${leg(51,'#dd8034','b')}${leg(96,'#dd8034','a')}<g class="bob"><g class="tail"><path d="M36 54Q10 58 11 34Q12 18 23 17" stroke="#ee8f3e" stroke-width="10" stroke-linecap="round"/><path d="M12 27Q14 18 23 17" stroke="#fff3e2" stroke-width="10" stroke-linecap="round"/></g><path d="M29 57Q28 39 49 39H90Q106 41 104 61Q102 74 86 74H46Q31 74 29 57z" fill="#f7a452"/><path d="M42 70Q66 78 94 70Q90 74 86 74H46Z" fill="#fff3e2"/><path d="M46 40l2 13M58 39.500l1.500 14M70 39.500l1 13M34 48l5 8" stroke="#d8702a" stroke-width="4.500" stroke-linecap="round"/></g>${leg(41,'#f7a452','a')}${leg(86,'#f7a452','b')}<g class="bob"><g transform="translate(70 -3) scale(.98)">${KIT}</g></g></svg>`;
+// à la fin d'une partie, il se promène sur le bord du panneau ; après une défaite, il s'arrête devant sa laine
+const peek=(c,sad)=>`<div class="peek${sad?'':' go'}">${chat()}${sad?`<svg class="ball" viewBox="-2 -2 34 30" aria-hidden="true">${shape('pelote',c,13,13,1)}</svg>`:''}</div>`;
 // Filou joue : corps, queue, patte levée sur une pelote
 const scene=()=>`<svg class="tale" viewBox="0 0 320 190" aria-hidden="true"><ellipse cx="160" cy="176" rx="140" ry="11" fill="var(--cell)"/><path d="M60 150Q18 146 24 104Q28 84 44 92" fill="none" stroke="#ee8f3e" stroke-width="15" stroke-linecap="round"/><path d="M25 104Q28 84 44 92" fill="none" stroke="#fff3e2" stroke-width="15" stroke-linecap="round"/><path d="M52 174Q42 104 104 102T158 174z" fill="#f7a452"/><path d="M82 174Q80 128 106 126T132 174z" fill="#fff3e2"/><path d="M52 140q12 2 16 8M50 154q12 1 16 6" stroke="#d8702a" stroke-width="5" stroke-linecap="round"/><ellipse cx="78" cy="172" rx="19" ry="9" fill="#fff3e2"/><path d="M138 146Q168 150 190 134" stroke="#f7a452" stroke-width="21" stroke-linecap="round" fill="none"/><circle cx="192" cy="133" r="12" fill="#fff3e2"/><g transform="translate(36 -4) scale(1.95)">${KIT}</g><path d="M236 172Q276 184 284 158T262 118T292 84" fill="none" stroke="${T.c[0]}" stroke-width="4" stroke-linecap="round"/>${shape('pelote',T.c[0],222,142,2.9)}${shape('pelote',T.c[3],292,160,1.35)}${shape('pelote',T.c[1],262,40,1.1)}${shape('pelote',T.c[2],24,34,1.2)}</svg>`;
 const tale=()=>`<div style="text-align:center;display:grid;gap:12px">${scene()}<h2>L’histoire de Filou</h2><p style="font-size:17px">Filou est un chaton fou de pelotes de laine. Il en a semé partout, du jardin jusqu’à la mer !</p><p style="font-size:17px">Relie celles de la même couleur et aide‑le à tout ramasser.</p><button class="big" data-g="close">Jouer avec Filou</button></div>`;
@@ -412,9 +422,17 @@ $('hs').onclick=e=>{const g=e.target.closest('[data-t]'),h=D.hunt;if(!g||h.got.l
 /* carte : un chapitre par tranche de 5 niveaux, dessiné seulement quand il approche de l'écran */
 const CH=640,map=$('map');let live=new Map,mapKey='',mw=0;
 const px=t=>mw/2+Math.min(mw*.27,170)*Math.sin(t*1.15-.6),py=(t,k)=>CH*(1-(t-.5-k*5)/5);
-const cat=c=>`<svg class="pin" width="76" height="87" viewBox="0 0 68 78" aria-hidden="true"><path d="M34 77L20 56H48z" fill="${c}"/><circle cx="34" cy="34" r="31" fill="${c}"/><circle cx="34" cy="34" r="26.500" fill="#fff6e9"/>${KIT}</svg>`;
+/* Filou marche le long du fil jusqu'au niveau choisi ; D.at retient où il est */
+let wk=0;const yy=t=>map.firstChild.children.length*CH-CH*(t-.5)/5;
+function put(t,dir){const e=$('cat');if(!e)return;const d=Math.abs(t-Math.round(t)),lift=30*Math.max(0,1-d*4),x=px(t),up=dir?Math.max(-22,Math.min(22,Math.atan2(yy(t+dir*.05)-yy(t),Math.abs(px(t+dir*.05)-x))*28)):0;
+  e.style.transform=`translate(${x}px,${yy(t)-lift}px)`;if(dir){const s=px(t+dir*.05)<x?-1:1;e.firstChild.style.transform=`scaleX(${s}) rotate(${up}deg)`}}
+function walk(){
+  cancelAnimationFrame(wk);const to=sel,e=$('cat');if(!e)return;let a=D.at||to;if(Math.abs(a-to)>5)a=to-Math.sign(to-a)*3;
+  if(calm||Math.abs(a-to)<.01){D.at=to;e.classList.remove('go');e.firstChild.style.transform='';put(to,0);return}
+  const dir=Math.sign(to-a);let l=0;e.classList.add('go');
+  const step=n=>{const dt=l?Math.min(.05,(n-l)/1000):0;l=n;a+=dir*dt*.95;if((to-a)*dir<=0||$('home').hidden){D.at=to;e.classList.remove('go');e.firstChild.style.transform='';put(to,0);save();return}D.at=a;put(a,dir);wk=requestAnimationFrame(step)};put(a,dir);wk=requestAnimationFrame(step)}
 function nodes(k){const n=live.get(k)?.querySelector('.nodes');if(!n)return;
-  n.innerHTML=[1,2,3,4,5].map(i=>{const l=k*5+i,st=D.stars[l]||0,lock=l>D.lvl;return`<button class="lvl${l%5?'':' hard'}${l===D.lvl?' now':''}" data-l="${l}" style="left:${px(l)}px;top:${py(l,k)}px" ${lock?'disabled':''} aria-label="Niveau ${l}${lock?', verrouillé':st?`, ${st} étoile${s_(st)}`:''}">${l}${st?`<span class="stars">${stars(st,20)}</span>`:''}${l===sel?cat(themeOf(l).v.go):''}</button>`}).join('')}
+  n.innerHTML=[1,2,3,4,5].map(i=>{const l=k*5+i,st=D.stars[l]||0,lock=l>D.lvl;return`<button class="lvl${l%5?'':' hard'}${l===D.lvl?' now':''}${l===sel?' sel':''}" data-l="${l}" style="left:${px(l)}px;top:${py(l,k)}px" ${lock?'disabled':''} aria-label="Niveau ${l}${lock?', verrouillé':st?`, ${st} étoile${s_(st)}`:''}">${l}${st?`<span class="stars">${stars(st,20)}</span>`:''}</button>`}).join('')}
 function chapter(k){const e=live.get(k),a=themeOf(k*5+1),N=themeOf(k*5+6),pts=(f,t)=>{const o=[];for(let x=f;x<=t+.001;x+=.1)o.push(px(x).toFixed(1)+' '+py(x,k).toFixed(1));return o.length>1?'M'+o.join('L'):''},lo=k*5+.5,hi=k*5+5.5,m=Math.max(lo,Math.min(hi,D.lvl));
   const line=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
   e.innerHTML=`<svg class="bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${a.s().replaceAll('id="sk"',`id="sk${k}"`).replaceAll('#sk)',`#sk${k})`)}</svg><svg class="way" aria-hidden="true">${line(pts(lo,hi),a.v.panel,16)}${line(pts(lo,hi),a.v.text,3,'stroke-dasharray="1 11" opacity=".45"')}${m>lo?line(pts(lo,m),a.v.go,9)+line(pts(lo,m),a.v.panel,4,'style="stroke-linecap:butt" stroke-dasharray="4 6" opacity=".6"'):''}</svg><svg class="fog" viewBox="0 0 400 104" preserveAspectRatio="none" aria-hidden="true"><path d="M0 66V44Q18 14 52 28Q72-4 116 16Q150-8 184 14Q214-6 246 14Q286-8 316 20Q352 8 372 32Q392 28 400 44V66Q386 90 356 80Q330 104 290 88Q254 108 218 90Q180 108 146 90Q106 106 78 84Q40 98 20 78Q6 78 0 66z" fill="${a.v.panel}"/></svg><div class="gate" style="left:${px(hi)<mw/2?70:30}%;--go:${N.v.go};--goText:${N.v.goText}">${N.n}<small>niveaux ${k*5+6} à ${k*5+10}</small></div><div class="nodes"></div>`;nodes(k)}
@@ -425,10 +443,11 @@ function carte(force){
   mw=map.clientWidth;const key=[mw,D.lvl,D.amb,D.own.length,JSON.stringify(D.stars)].join();
   if(key!==mapKey){mapKey=key;force=true;live=new Map;const n=((D.lvl-1)/5|0)+3,top=n*CH;
     // le bas laisse la place à la barre d'onglets
-    map.innerHTML=`<div style="height:${top+150}px;background:${themeOf(1).v.panel}">${[...Array(n)].map((_,i)=>{const v=themeOf((n-1-i)*5+1).v;return`<div class="chap" style="top:${i*CH}px;height:${CH}px;background:${v.sky};--panel:${v.panel};--text:${v.text};--cell:${v.cell};--go:${v.go};--goText:${v.goText};--deep:color-mix(in srgb,${v.text} 38%,${v.sky})"></div>`}).join('')}</div>`}
-  if(force)center();else{draw();for(const k of live.keys())nodes(k)}}
+    map.innerHTML=`<div style="height:${top+150}px;background:${themeOf(1).v.panel}">${[...Array(n)].map((_,i)=>{const v=themeOf((n-1-i)*5+1).v;return`<div class="chap" style="top:${i*CH}px;height:${CH}px;background:${v.sky};--panel:${v.panel};--text:${v.text};--cell:${v.cell};--go:${v.go};--goText:${v.goText};--deep:color-mix(in srgb,${v.text} 38%,${v.sky})"></div>`}).join('')}</div><div id="cat"><div>${chat()}</div></div>`}
+  if(force)center();else{draw();for(const k of live.keys())nodes(k)}
+  walk()}
 map.addEventListener('scroll',()=>requestAnimationFrame(draw),{passive:true});
-map.onclick=e=>{const l=+e.target.closest('.lvl:not(:disabled)')?.dataset.l;if(!l)return;tone(note(l%5));if(l===sel)start(l,true);else{sel=l;home()}};
+map.onclick=e=>{const l=+e.target.closest('.lvl:not(:disabled)')?.dataset.l;if(!l)return;tone(note(l%5));if(l===sel)start(l,true);else{sel=l;home();center(true)}};
 const mo=new ResizeObserver(()=>{if(!$('home').hidden&&map.clientWidth!==mw)carte()});
 function home(){
   const back=$('home').hidden;$('home').hidden=false;$('game').hidden=true;$('over').hidden=true;cancelAnimationFrame(raf);raf=0;theme(sel);
