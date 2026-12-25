@@ -245,7 +245,7 @@ const A=[
 const FREE=5,has=a=>A.indexOf(a)<FREE||D.own.includes(a.id);
 /* ---------- sauvegarde ---------- */
 const KEY='filou1';
-let D={lvl:1,stars:{},amb:'auto',snd:true,mus:true,sym:false,day:'',run:0,game:null,st:{},mi:null,jk:2,rec:{},hunt:null,seen:[],p:null,bag:{hammer:1,wand:1,mix:1},own:[],shape:'pelote',tale:0,at:0};
+let D={lvl:1,stars:{},amb:'auto',snd:true,mus:true,sym:false,day:'',run:0,game:null,st:{},mi:null,jk:2,rec:{},hunt:null,seen:[],p:null,bag:{hammer:1,wand:1,mix:1},own:[],shape:'rond',tale:0,at:0};
 const load=d=>{if(d&&d.lvl)D={...D,...d}};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
@@ -305,7 +305,7 @@ const note=i=>261.6*2**(([0,2,4,7,9][i%5]+12*Math.min(3,i/5|0))/12);
 /* ---------- formes de points : tracé, puis reflet (cadre de 24) ---------- */
 const ci=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 1 ${2*r} 0a${r} ${r} 0 1 1 ${-2*r} 0z`;
 const SH={pelote:{n:'Pelotes',d:ci(12,12,12),k:'M3.500 4.500Q12 9 13.500 23.500M8 1Q18 7 19.500 21M1 9.500Q7 13 8 22.800',l:'M.8 15.500Q9 5.500 20 3M4 20.500Q11 10.500 22.800 7.500',t:'M19 21q4 5 7.500 1.500q1.500-3-1.500-3.200'},
-rond:{n:'Ronds',d:ci(12,12,12)},
+rond:{n:'Classique',d:ci(12,12,12)},
 bulle:{n:'Bulles',p:80,d:ci(12,12,12),h:'M5 11q1-6 7-7q-3 3-7 7z'+ci(16.5,17,1.8)},
 coeur:{n:'Cœurs',p:120,d:'M12 23.500C-9 10 2-4 12 4.500C22-4 33 10 12 23.500z',h:ci(6.5,7.5,2.2)},
 fleur:{n:'Fleurs',p:150,d:[0,1,2,3,4].map(i=>ci(12+6.6*Math.sin(i*TAU/5),12-6.6*Math.cos(i*TAU/5),5.6)).join('')+ci(12,12,5),h:ci(12,12,3.6),o:.85},
@@ -322,7 +322,7 @@ const BON={hammer:{n:'Marteau',p:25,d:'Casse une pelote ou une pierre.',t:'Touch
 const AP=350,earn=n=>{D.p+=n;return n},perles=n=>`${n} perle${n>1?'s':''}`;
 const price=(p,id)=>`<button class="price" data-g="b:${id}" ${D.p<p?'disabled':''} aria-label="Acheter pour ${perles(p)}">${p} ${pearl(18)}</button>`;
 function shopSheet(){
-  const sh=Object.keys(SH),got=sh.filter(k=>SH[k].p&&D.own.includes(k)).length+A.slice(FREE).filter(has).length,all=sh.filter(k=>SH[k].p).length+A.length-FREE;
+  const sh=Object.keys(SH).filter(k=>k!=='pelote'),got=sh.filter(k=>SH[k].p&&D.own.includes(k)).length+A.slice(FREE).filter(has).length,all=sh.filter(k=>SH[k].p).length+A.length-FREE;
   const pick=(on,id)=>`<button class="price" data-g="u:${id}" ${on?'disabled':''}>${on?'Choisi':'Choisir'}</button>`;
   return`<div class="purse"><h2>Boutique</h2><span>${pearl(24)}${D.p}</span></div><p>Les perles se gagnent en jouant : niveaux, étoiles, missions, défis et records.</p><h3>Bonus</h3>`
   +Object.entries(BON).map(([k,b])=>`<div class="item">${icon(k,30)}<div><b>${b.n}</b><small>${b.d} Tu en as ${k==='joker'?D.jk:D.bag[k]||0}.</small></div>${price(b.p,k)}</div>`).join('')
@@ -521,7 +521,7 @@ function frame(t){
   if(loop){q.globalAlpha=.16;q.fillStyle=T.c[col];q.beginPath();board();q.fill();q.globalAlpha=1}
   if(path.length){q.strokeStyle=T.c[col];q.lineWidth=cs*.17;q.lineCap=q.lineJoin='round';q.beginPath();path.forEach((i,n)=>q[n?'lineTo':'moveTo'](X(i%S.w),Y(i/S.w|0)));
     if(finger&&!loop){const l=path[path.length-1],a=X(l%S.w),b=Y(l/S.w|0),dx=finger.x-a,dy=finger.y-b,w=calm?0:Math.sin(t/160)*.16;q.bezierCurveTo(a+dx*.33-dy*w,b+dy*.33+dx*w,a+dx*.66+dy*w,b+dy*.66-dx*w,finger.x,finger.y)}
-    q.stroke();q.lineCap='butt';q.setLineDash([cs*.07,cs*.09]);q.lineWidth=cs*.09;q.strokeStyle='rgba(255,255,255,.5)';q.stroke();q.setLineDash([])}
+    q.stroke();}
   q.save();q.beginPath();q.rect(0,2,cs*S.w+16,cs*S.h+12);q.clip();
   let moving=false;const lit=loop?targets(S,path).set:new Set(path);
   S.cell.forEach((o,i)=>{if(!o)return;const ty=i/S.w|0;o.x=i%S.w;
@@ -585,7 +585,7 @@ $('over').onclick=e=>{const g=e.target.closest('button')?.dataset.g;if(!g)return
   if(g==='again')start(cur);else if(g==='next'&&cur!=='jour'){sel=cur+1;start(sel)}else{sel=Math.min(sel,D.lvl);home()}};
 addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!$('game').hidden)keep()});
 /* ---------- démarrage ---------- */
-function boot(d){if(d?.D)load(d.D);sel=D.lvl;if(D.p==null)D.p=50+10*Object.keys(D.stars).length;if(!D.tale&&D.shape==='rond')D.shape='pelote';home();if(d?.on&&D.game)start(D.game.id,true);else if(!D.tale)sheet(tale());D.tale=1;save()}
+function boot(d){if(d?.D)load(d.D);sel=D.lvl;if(D.p==null)D.p=50+10*Object.keys(D.stars).length;if(D.shape==='pelote')D.shape='rond';home();if(d?.on&&D.game)start(D.game.id,true);else if(!D.tale)sheet(tale());D.tale=1;save()}
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>{if(S&&!$('game').hidden)keep();return JSON.parse(JSON.stringify({D,on:!$('game').hidden}))});
 if(hot?.ready)hot.ready(boot);else boot(hot?.data??{});
