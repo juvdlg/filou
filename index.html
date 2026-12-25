@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Filou</title>
-<meta name="claude:search" content="Filou est un jeu de réflexion mobile en français : on aide un chaton à relier des pelotes de laine de même couleur, on forme des carrés et on remplit des objectifs en un nombre limité de coups. Niveaux infinis, missions quotidiennes, défis à record, trophées, carte des niveaux, chasse au trésor à objets cachés, boutique de bonus et de décors gagnés en jouant, glace, pierres et ancres, avec des ambiances illustrées. Puzzle de type connecter les points, dots, match.">
+<meta name="claude:search" content="Filou est un jeu de réflexion mobile en français : on relie du doigt des points de même couleur, on forme des carrés et on remplit des objectifs en un nombre limité de coups. Niveaux infinis, missions quotidiennes, défis à record, trophées, carte des niveaux, chasse au trésor à objets cachés, boutique de bonus et de décors gagnés en jouant, glace, pierres et ancres, avec des ambiances illustrées. Puzzle de type connecter les points, dots, match.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -318,7 +318,7 @@ const PT={};for(const k in SH)PT[k]=[new Path2D(SH[k].d),SH[k].h&&new Path2D(SH[
 const pearl=(z=20)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e9dcf0"/><path d="M12 23A11 11 0 0 0 23 12Q19 20 12 23z" fill="#b99acb"/><circle cx="8.500" cy="8" r="3.200" fill="#fff"/></svg>`;
 const IC={hammer:'<path d="M5 3h12l3 4-3 3H5z" fill="currentColor"/><path d="M11 10v11" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',wand:'<path d="M4 20L14 10" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 1l1.500 4.500L23 7l-4.500 1.500L17 13l-1.500-4.500L11 7l4.500-1.500z" fill="currentColor"/>',mix:'<path d="M3 7h4l8 10h5M3 17h4l2-2.500M13 9.500L15 7h5M17.500 4L21 7l-3.500 3M17.500 14l3.500 3-3.500 3" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>',joker:'<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>'};
 const icon=(k,z=26)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" aria-hidden="true">${IC[k]}</svg>`;
-const BON={hammer:{n:'Marteau',p:25,d:'Casse une pelote ou une pierre.',t:'Touche la case à casser.'},mix:{n:'Mélange',p:20,d:'Mélange toutes les couleurs.'},wand:{n:'Baguette',p:60,d:'Efface toute une couleur.',t:'Touche la couleur à effacer.'},joker:{n:'Joker',p:40,d:'5 coups de plus après une défaite.'}};
+const BON={hammer:{n:'Marteau',p:25,d:'Casse un point ou une pierre.',t:'Touche la case à casser.'},mix:{n:'Mélange',p:20,d:'Mélange toutes les couleurs.'},wand:{n:'Baguette',p:60,d:'Efface toute une couleur.',t:'Touche la couleur à effacer.'},joker:{n:'Joker',p:40,d:'5 coups de plus après une défaite.'}};
 const AP=350,earn=n=>{D.p+=n;return n},perles=n=>`${n} perle${n>1?'s':''}`;
 const price=(p,id)=>`<button class="price" data-g="b:${id}" ${D.p<p?'disabled':''} aria-label="Acheter pour ${perles(p)}">${p} ${pearl(18)}</button>`;
 function shopSheet(){
@@ -338,10 +338,10 @@ function shopTap(g){ // b: acheter, u: utiliser
 /* ---------- missions, défis, trophées ---------- */
 const s_=n=>n>1?'s':'';
 // clé du compteur, objectif, texte, niveau à partir duquel la mission peut sortir
-const POOL=[['loops',20,'Forme 20 carrés',1],['dots',600,'Ramasse 600 pelotes',1],['long',6,'Relie 6 pelotes ou plus, 6 fois',1],['wins',3,'Gagne 3 niveaux',1],['three',1,'Décroche 3 étoiles',1],['mode',1,'Joue un défi à record',1],
-['bombs',8,'Enferme 8 pelotes dans des carrés',1],['ice',35,'Brise 35 couches de glace',1],['stone',20,'Casse 20 pierres',1],['anchor',6,'Fais descendre 6 ancres',1],['daily',1,'Réussis le défi du jour',1]];
-const TRO=[['Carrés formés',[25,150,600],()=>D.st.loops],['Pelotes enfermées',[10,60,250],()=>D.st.bombs],['Niveaux gagnés',[10,40,100],()=>Object.keys(D.stars).length],['Niveaux à 3 étoiles',[5,25,75],()=>Object.values(D.stars).filter(n=>n===3).length],['Défis du jour réussis',[3,15,50],()=>D.st.daily],['Missions accomplies',[5,30,120],()=>D.st.miss]];
-const MODES={temps:{n:'Contre-la-montre',d:'60 secondes. Chaque carré ajoute 1 seconde.',w:7,h:8},vingt:{n:'Vingt coups',d:'20 coups pour ramasser un maximum de pelotes.',w:7,h:8},survie:{n:'Survie',d:'10 coups. Un carré ne coûte rien, mais une pierre arrive tous les 3 coups.',w:6,h:7}};
+const POOL=[['loops',20,'Forme 20 carrés',1],['dots',600,'Efface 600 points',1],['long',6,'Relie 6 points ou plus, 6 fois',1],['wins',3,'Gagne 3 niveaux',1],['three',1,'Décroche 3 étoiles',1],['mode',1,'Joue un défi à record',1],
+['bombs',8,'Enferme 8 points dans des carrés',1],['ice',35,'Brise 35 couches de glace',1],['stone',20,'Casse 20 pierres',1],['anchor',6,'Fais descendre 6 ancres',1],['daily',1,'Réussis le défi du jour',1]];
+const TRO=[['Carrés formés',[25,150,600],()=>D.st.loops],['Points enfermés',[10,60,250],()=>D.st.bombs],['Niveaux gagnés',[10,40,100],()=>Object.keys(D.stars).length],['Niveaux à 3 étoiles',[5,25,75],()=>Object.values(D.stars).filter(n=>n===3).length],['Défis du jour réussis',[3,15,50],()=>D.st.daily],['Missions accomplies',[5,30,120],()=>D.st.miss]];
+const MODES={temps:{n:'Contre-la-montre',d:'60 secondes. Chaque carré ajoute 1 seconde.',w:7,h:8},vingt:{n:'Vingt coups',d:'20 coups pour effacer un maximum de points.',w:7,h:8},survie:{n:'Survie',d:'10 coups. Un carré ne coûte rien, mais une pierre arrive tous les 3 coups.',w:6,h:7}};
 function missions(){
   if(D.mi?.day!==today()){const R=mulberry(+today().replaceAll('-','')),l=POOL.filter(m=>D.lvl>=m[3]),a=[];while(a.length<3)a.push(l.splice(R()*l.length|0,1)[0]);
     D.mi={day:today(),l:a.map(([k,n,t])=>({k,n,t,v:0,ok:false}))};save()}
@@ -466,7 +466,7 @@ $('amb').onclick=e=>{const b=e.target.closest('button');if(b){D.amb=b.dataset.a;
 $('snd').onclick=()=>{D.snd=!D.snd;save();home();tone(523)};$('mus').onclick=()=>{D.mus=!D.mus;save();home();music()};$('sym').onclick=()=>{D.sym=!D.sym;save();home()};
 $('back').onclick=()=>{keep();home()};$('redo').onclick=()=>start(cur);
 /* ---------- partie ---------- */
-const HINT={1:'Forme un carré : toute la couleur disparaît !',2:'Un grand carré fait exploser les pelotes qu’il enferme.'},NEW={ice:'Glace : relie les pelotes posées dessus.',stone:'Pierres : relie des pelotes juste à côté.',anchor:'Ancres : fais-les descendre jusqu’en bas.'};
+const HINT={1:'Forme un carré : toute la couleur disparaît !',2:'Un grand carré fait exploser les points qu’il enferme.'},NEW={ice:'Glace : efface les points posés dessus.',stone:'Pierres : efface des points juste à côté.',anchor:'Ancres : fais-les descendre jusqu’en bas.'};
 const keep=()=>{if(S?.mode){save();return}if(S&&!done(S)&&S.moves>0&&(S.moves<S.total||S.aid))D.game={id:cur,day:today(),S};else if(D.game?.id===cur)D.game=null;save()};
 function start(id,resume){
   cur=id;const g=D.game,n=id==='jour'?30:id;
@@ -494,7 +494,7 @@ function usePower(k,i){
 function hud(){
   const tm=S.mode==='temps';$('left').lastChild.textContent=tm?'secondes':'coups';
   if(S.mode){const v=tm?Math.ceil(S.time):S.moves;$('left').firstChild.textContent=v;$('left').className=v<=(tm?10:3)?'low':'';
-    $('goals').innerHTML=[['Pelotes',S.score],['Record',Math.max(D.rec[S.mode]||0,S.score)]].map(([a,b])=>`<div class="g"><b style="font-size:26px;font-weight:600">${b}</b><br>${a}</div>`).join('');return}
+    $('goals').innerHTML=[['Points',S.score],['Record',Math.max(D.rec[S.mode]||0,S.score)]].map(([a,b])=>`<div class="g"><b style="font-size:26px;font-weight:600">${b}</b><br>${a}</div>`).join('');return}
   $('left').firstChild.textContent=S.moves;$('left').className=S.moves<=3?'low':'';
   $('goals').innerHTML=S.goals.map(g=>{const c=g.t[0]==='c'?+g.t[1]:-1;return`<div class="g"><svg width="30" height="30">${c<0?GI[g.t]():shape(D.shape,T.c[c],15,15,1)+(D.sym?`<path d="${SY[c]}" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>`:'')}</svg>${g.n>0?g.n:'<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 8-9"/></svg>'}</div>`}).join('')}
 const cv=$('cv'),q=cv.getContext('2d');
@@ -565,7 +565,7 @@ function after(R,ice,extra){
 function end(){
   const box=$('over').firstElementChild,win=done(S),day=cur==='jour';box.className='panel';let ms=[],gain=0;
   if(S.mode){const old=D.rec[S.mode]||0,best=S.score>old;if(best)D.rec[S.mode]=S.score;ms=count({mode:1});gain=earn(Math.min(30,S.score/{temps:15,vingt:5,survie:3}[S.mode]|0)+(best&&old?10:0));tone(note(5),.4);tone(note(7),.5,.1,'sine',.12);
-    box.innerHTML=`<h2>${best&&old?'Nouveau record !':'Bien joué !'}</h2><p style="font-size:52px;line-height:1;font-weight:600">${S.score}</p><p>pelote${s_(S.score)} ramassée${s_(S.score)}${best?'':`, record : ${old}`}</p><button class="big" data-g="again">Rejouer</button><button class="soft" data-g="chal">Autres défis</button><button class="soft" data-g="home">Accueil</button>`;
+    box.innerHTML=`<h2>${best&&old?'Nouveau record !':'Bien joué !'}</h2><p style="font-size:52px;line-height:1;font-weight:600">${S.score}</p><p>point${s_(S.score)} effacé${s_(S.score)}${best?'':`, record : ${old}`}</p><button class="big" data-g="again">Rejouer</button><button class="soft" data-g="chal">Autres défis</button><button class="soft" data-g="home">Accueil</button>`;
   }else   if(win){
     const n=S.jok?1:S.moves>=S.total*.25&&!S.aid?3:S.moves>=S.total*.1?2:1;[0,2,4,5,7].forEach((k,i)=>tone(note(k+3),.4,.1,'sine',i*.09));
     gain=earn((day?D.day===today()?0:30:10)+5*n+(S.hard&&!day?10:0));
