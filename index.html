@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Filou</title>
-<meta name="claude:search" content="Filou est un jeu de réflexion mobile en français : on relie du doigt des points de même couleur, on ferme des boucles et on remplit des objectifs en un nombre limité de coups. Niveaux infinis, défi du jour, glace, pierres et ancres, avec cinq ambiances illustrées. Puzzle de type connecter les points, dots, match.">
+<meta name="claude:search" content="Filou est un jeu de réflexion mobile en français : on relie du doigt des points de même couleur, on ferme des boucles et on remplit des objectifs en un nombre limité de coups. Niveaux infinis, missions quotidiennes, défis à record, trophées, glace, pierres et ancres, avec cinq ambiances illustrées. Puzzle de type connecter les points, dots, match.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -64,6 +64,12 @@ canvas{display:block;touch-action:none;cursor:pointer}
 #over>div{width:100%;max-width:350px;padding:28px 24px 22px;text-align:center;display:grid;gap:14px}
 #over .stars{height:52px;gap:8px}
 @media(prefers-reduced-motion:no-preference){#over>div{animation:up .35s cubic-bezier(.2,1.4,.5,1)}@keyframes up{from{transform:translateY(40px) scale(.94)}}}
+#over>.sheet{max-width:420px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:left;gap:12px;padding:24px 18px 18px}
+.sheet h2{font-size:28px}.sheet h3{font-size:20px;font-weight:600;margin:8px 0 0}.sheet p{font-size:15px}
+.row{background:var(--cell);border-radius:18px;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;width:100%;text-align:left;align-items:center;line-height:1.25}
+.row svg{--cell:var(--panel)}.row small{font-size:14px;grid-column:1/-1}.row b{font-weight:600}
+.meter{grid-column:1/-1;height:8px;border-radius:9px;background:var(--panel);overflow:hidden}.meter i{display:block;height:100%;border-radius:9px;background:var(--go)}
+.big small{display:block;font-size:14px;font-weight:500}
 @media(max-height:620px){#motif{display:none}h1{font-size:48px}#home .top{padding-top:0}}
 </style>
 </head>
@@ -79,7 +85,7 @@ canvas{display:block;touch-action:none;cursor:pointer}
       <button id="next" aria-label="Niveau suivant"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <button class="big" id="play">Jouer</button>
-    <button class="soft" id="daily"></button>
+    <div class="opts"><button class="soft" id="miss"></button><button class="soft" id="chal">Défis</button></div>
     <div class="amb" id="amb"></div>
     <div class="opts"><button class="soft" id="snd"></button><button class="soft" id="mus"></button><button class="soft" id="sym"></button></div>
   </div>
@@ -198,7 +204,7 @@ const A=[
  s:()=>sky('#9fc6ee','#fde6e4')+C(90,160,40,'#fff7e0')+P('M-900 600L-60 380L60 500L210 330L400 520L640 380L1300 600V800H-900z','#b3c9ea')+P('M210 330L400 520L300 500L250 540z','#97b3dc')+P('M210 330l58 58l-26 0l-20 22l-22-20l-34 14z','#fff')+P('M-900 640Q0 540 220 620T1300 580V800H-900z','#dce8f8')+pine(40,650,1.5,'#2f7f6a','#20614f')+pine(350,640,1.25,'#2f7f6a','#20614f')+pine(300,700,.8,'#3c9279','#2a7059')+P('M-900 710Q200 640 1300 720V800H-900z','#fff')+[...Array(34)].map((_,i)=>C((i*i*37+i*83)%420-10,(i*i*53+i*131)%640,2+i%3*1.3,'#fff')).join('')}];
 /* ---------- sauvegarde ---------- */
 const KEY='filou1';
-let D={lvl:1,stars:{},amb:'auto',snd:true,mus:true,sym:false,day:'',run:0,game:null};
+let D={lvl:1,stars:{},amb:'auto',snd:true,mus:true,sym:false,day:'',run:0,game:null,st:{},mi:null,jk:2,rec:{}};
 const load=d=>{if(d&&d.lvl)D={...D,...d}};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
@@ -238,6 +244,32 @@ for(const e of['pointerup','click','keydown'])addEventListener(e,()=>{if(!ac||ac
 document.addEventListener('visibilitychange',()=>{if(ac)(document.hidden?ac.suspend():ac.resume())?.catch?.(()=>{})});
 function tone(f,t=.16,v=.12,type='sine',at=0){if(!D.snd)return;try{audio();const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+t);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+t+.02)}catch{}}
 const note=i=>261.6*2**(([0,2,4,7,9][i%5]+12*Math.min(3,i/5|0))/12);
+/* ---------- missions, défis, trophées ---------- */
+const s_=n=>n>1?'s':'';
+// clé du compteur, objectif, texte, niveau à partir duquel la mission peut sortir
+const POOL=[['loops',10,'Ferme 10 boucles',2],['dots',300,'Efface 300 points',1],['long',3,'Relie 6 points ou plus, 3 fois',1],['wins',3,'Gagne 3 niveaux',1],['three',1,'Décroche 3 étoiles',1],['mode',1,'Joue un défi à record',2],
+['bombs',4,'Enferme 4 points dans des boucles',4],['ice',20,'Brise 20 couches de glace',7],['stone',12,'Casse 12 pierres',10],['anchor',3,'Fais descendre 3 ancres',14],['daily',1,'Réussis le défi du jour',10]];
+const TRO=[['Boucles fermées',[25,150,600],()=>D.st.loops],['Points enfermés',[10,60,250],()=>D.st.bombs],['Niveaux gagnés',[10,40,100],()=>Object.keys(D.stars).length],['Niveaux à 3 étoiles',[5,25,75],()=>Object.values(D.stars).filter(n=>n===3).length],['Défis du jour réussis',[3,15,50],()=>D.st.daily],['Missions accomplies',[5,30,120],()=>D.st.miss]];
+const MODES={temps:{n:'Contre-la-montre',d:'60 secondes. Chaque boucle ajoute 1 seconde.',w:7,h:8},vingt:{n:'Vingt coups',d:'20 coups pour effacer un maximum de points.',w:7,h:8},survie:{n:'Survie',d:'10 coups. Une boucle ne coûte rien, mais une pierre arrive tous les 3 coups.',w:6,h:7}};
+function missions(){
+  if(D.mi?.day!==today()){const R=mulberry(+today().replaceAll('-','')),l=POOL.filter(m=>D.lvl>=m[3]),a=[];while(a.length<3)a.push(l.splice(R()*l.length|0,1)[0]);
+    D.mi={day:today(),l:a.map(([k,n,t])=>({k,n,t,v:0,ok:false}))};save()}
+  return D.mi.l}
+function count(o){ // ajoute aux compteurs, renvoie les missions tout juste réussies
+  const w=[];for(const k in o)D.st[k]=(D.st[k]||0)+o[k];
+  for(const m of missions())if(!m.ok&&o[m.k]){m.v=Math.min(m.n,m.v+o[m.k]);if(m.v>=m.n){m.ok=true;D.jk++;D.st.miss=(D.st.miss||0)+1;w.push(m)}}
+  if(w.length)[0,2,4].forEach((k,i)=>tone(note(k+5),.35,.1,'sine',.15+i*.1));return w}
+const meter=(v,n)=>`<span class="meter"><i style="width:${Math.min(100,v/n*100)}%"></i></span>`;
+const missionSheet=()=>`<h2>Missions du jour</h2><p>Chaque mission rapporte 1 joker. Un joker donne 5 coups de plus quand tu n’en as plus. Tu en as <b>${D.jk}</b>.</p>`
+  +missions().map(m=>`<div class="row"><b>${m.t}</b><span>${m.ok?'Réussie':m.v+' / '+m.n}</span>${meter(m.v,m.n)}</div>`).join('')
+  +`<h3>Trophées</h3>`+TRO.map(([n,t,f])=>{const v=f()||0,k=t.filter(x=>v>=x).length,g=t[Math.min(k,2)];return`<div class="row"><b>${n}</b><span style="display:flex">${stars(k,20)}</span>${meter(v,g)}<small>${v} / ${g}</small></div>`}).join('')
+  +`<button class="big" data-g="close">Fermer</button>`;
+const challengeSheet=()=>{const won=D.day===today(),run=won||D.day===today(-1)?D.run:0;
+  return`<h2>Défis</h2><button class="row" data-g="m:jour"><b>Défi du jour</b><span>${won?'Réussi':'À jouer'}</span><small>Un plateau différent chaque jour.${run>1?` ${run} jours de suite !`:''}</small></button>`
+  +Object.entries(MODES).map(([k,m])=>`<button class="row" data-g="m:${k}"><b>${m.n}</b><span>${D.rec[k]?'Record '+D.rec[k]:'À jouer'}</span><small>${m.d}</small></button>`).join('')+`<button class="big" data-g="close">Fermer</button>`};
+function sheet(h){const b=$('over').firstElementChild;b.className='panel sheet';b.innerHTML=h;$('over').hidden=false;b.scrollTop=0}
+function arena(id){const m=MODES[id],N=m.w*m.h,S={w:m.w,h:m.h,nc:5,mode:id,score:0,turn:0,time:60,hole:Array(N).fill(false),ice:Array(N).fill(0),cell:Array(N).fill(null),goals:[{t:'score',n:1e9}],moves:id==='temps'?1e6:id==='vingt'?20:10};
+  S.total=S.moves;fill(S,Math.random,-1);S.cell.forEach((o,i)=>{o.x=i%m.w;o.y=(i/m.w|0)-m.h-1.5});return S}
 /* ---------- accueil ---------- */
 const star=(on,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M12 2.500l2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.500l-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.900z" fill="${on?'#f5b01e':'var(--cell)'}" stroke="${on?'#f5b01e':'var(--cell)'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
 const stars=(n,s)=>[1,2,3].map(i=>star(i<=n,s)).join('');
@@ -248,31 +280,34 @@ function home(){
   $('lv').textContent='Niveau '+sel;$('lvs').innerHTML=stars(D.stars[sel]||0,22);
   $('prev').disabled=sel<=1;$('next').disabled=sel>=D.lvl;
   $('play').textContent=D.game&&D.game.id===sel?'Reprendre':'Jouer';
-  const won=D.day===today(),alive=won||D.day===today(-1);
-  $('daily').textContent=(won?'Défi du jour réussi':'Défi du jour')+(alive&&D.run>1?` · ${D.run} jours de suite`:'');
+  const ms=missions();$('miss').textContent=`Missions ${ms.filter(m=>m.ok).length}/${ms.length}`;
   $('amb').innerHTML=[{id:'auto',n:'Voyage'},...A].map(a=>`<button data-a="${a.id}" aria-pressed="${D.amb===a.id}"><i style="background:${a.c?`linear-gradient(135deg,${a.v.sky} 50%,${a.c[0]} 50%)`:`conic-gradient(${A.map((b,i)=>`${b.c[i]} ${i*20}% ${i*20+20}%`)})`}"></i>${a.n}</button>`).join('');
   for(const[k,n,on,off]of[['snd','Sons','activés','coupés'],['mus','Musique','activée','coupée'],['sym','Symboles','affichés','masqués']]){$(k).innerHTML=`${n}<small>${D[k]?on:off}</small>`;$(k).setAttribute('aria-pressed',D[k])}
 }
 $('prev').onclick=()=>{sel--;home()};$('next').onclick=()=>{sel++;home()};
-$('play').onclick=()=>start(sel,true);$('daily').onclick=()=>start('jour',true);
+$('play').onclick=()=>start(sel,true);$('miss').onclick=()=>sheet(missionSheet());$('chal').onclick=()=>sheet(challengeSheet());
 $('amb').onclick=e=>{const b=e.target.closest('button');if(b){D.amb=b.dataset.a;save();home()}};
 $('snd').onclick=()=>{D.snd=!D.snd;save();home();tone(523)};$('mus').onclick=()=>{D.mus=!D.mus;save();home();music()};$('sym').onclick=()=>{D.sym=!D.sym;save();home()};
 $('back').onclick=()=>{keep();home()};$('redo').onclick=()=>start(cur);
 /* ---------- partie ---------- */
 const HINT={1:'Relie les points voisins de même couleur.',2:'Ferme une boucle : toute la couleur disparaît !',3:'Une grande boucle fait exploser les points qu’elle enferme.',4:'Efface les points posés sur la glace pour la briser.',8:'Efface des points à côté des pierres pour les casser.',12:'Fais descendre les ancres jusqu’en bas.'};
-const keep=()=>{if(S&&!done(S)&&S.moves>0&&S.moves<S.total)D.game={id:cur,day:today(),S};else if(D.game?.id===cur)D.game=null;save()};
+const keep=()=>{if(S?.mode){save();return}if(S&&!done(S)&&S.moves>0&&S.moves<S.total)D.game={id:cur,day:today(),S};else if(D.game?.id===cur)D.game=null;save()};
 function start(id,resume){
   cur=id;const g=D.game,n=id==='jour'?30:id;
-  if(resume&&g&&g.id===id&&(id!=='jour'||g.day===today()))S=clone(g.S);
+  if(MODES[id])S=arena(id);
+  else if(resume&&g&&g.id===id&&(id!=='jour'||g.day===today()))S=clone(g.S);
   else{S=id==='jour'?level(30,+today().replaceAll('-','')*1000):level(id);if(g&&g.id===id)D.game=null}
-  rnd=Math.random;path=[];fx=[];rings=[];busy=false;theme(id==='jour'?new Date().getDate()*5:id);
+  rnd=Math.random;path=[];fx=[];rings=[];busy=false;theme(id==='jour'?new Date().getDate()*5:MODES[id]?sel:id);
   $('home').hidden=true;$('over').hidden=true;$('game').hidden=false;
-  $('name').innerHTML=id==='jour'?'Défi du jour':'Niveau '+n+(S.hard?'<small>Difficile</small>':'');
-  $('hint').innerHTML=HINT[id]?`<span>${HINT[id]}</span>`:'';
+  $('name').innerHTML=MODES[id]?MODES[id].n:id==='jour'?'Défi du jour':'Niveau '+n+(S.hard?'<small>Difficile</small>':'');
+  const tip=HINT[id]||MODES[id]?.d;$('hint').innerHTML=tip?`<span>${tip}</span>`:'';
   hud();size();last=0;if(!raf)raf=requestAnimationFrame(frame)}
 const GI={ice:()=>'<rect x="4" y="4" width="22" height="22" rx="6" fill="#a9dcf5" stroke="#5fb0dc" stroke-width="2"/><path d="M10 18l8-8M15 21l6-6" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>',stone:()=>'<path d="M5 21L7 10l8-6 8 4 3 10-5 7H9z" fill="#8d8a94"/><path d="M15 4l8 4 3 10-5 7-5-9z" fill="#6d6a76"/>',anchor:()=>'<g fill="none" stroke="var(--text)" stroke-width="3" stroke-linecap="round"><circle cx="15" cy="7" r="3"/><path d="M15 10v15M10 14h10M5 18q2 8 10 8t10-8"/></g>'};
 const SY=['M10 15h10M15 10v10','M15 9.500l5.500 10h-11z','M10.500 10.500h9v9h-9z','M10 12.500h10M10 17.500h10','M11 11l8 8M19 11l-8 8'];
 function hud(){
+  const tm=S.mode==='temps';$('left').lastChild.textContent=tm?'secondes':'coups';
+  if(S.mode){const v=tm?Math.ceil(S.time):S.moves;$('left').firstChild.textContent=v;$('left').className=v<=(tm?10:3)?'low':'';
+    $('goals').innerHTML=[['Points',S.score],['Record',Math.max(D.rec[S.mode]||0,S.score)]].map(([a,b])=>`<div class="g"><b style="font-size:26px;font-weight:600">${b}</b><br>${a}</div>`).join('');return}
   $('left').firstChild.textContent=S.moves;$('left').className=S.moves<=3?'low':'';
   $('goals').innerHTML=S.goals.map(g=>{const c=g.t[0]==='c'?+g.t[1]:-1;return`<div class="g"><svg width="30" height="30">${c<0?GI[g.t]():`<circle cx="15" cy="15" r="12" fill="${T.c[c]}"/>`+(D.sym?`<path d="${SY[c]}" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>`:'')}</svg>${g.n>0?g.n:'<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 8-9"/></svg>'}</div>`}).join('')}
 const cv=$('cv'),q=cv.getContext('2d');
@@ -288,7 +323,9 @@ function item(o,x,y,s=1){
 const open=(x,y)=>x>=0&&y>=0&&x<S.w&&y<S.h&&!S.hole[y*S.w+x];
 function board(){S.hole.forEach((h,i)=>{if(h)return;const x=i%S.w,y=i/S.w|0,k=(a,b)=>open(x+a,y)||open(x,y+b)?0:22;q.roundRect(X(x)-cs/2-7,Y(y)-cs/2-7,cs+14,cs+14,[k(-1,-1),k(1,-1),k(1,1),k(-1,1)])})}
 function frame(t){
-  raf=requestAnimationFrame(frame);const dt=Math.min(.033,last?(t-last)/1000:.016);last=t;
+  raf=requestAnimationFrame(frame);
+  if(S.mode==='temps'&&S.run&&S.time>0&&last){const a=Math.ceil(S.time);S.time=Math.max(0,S.time-Math.min(.25,(t-last)/1000));const b=Math.ceil(S.time);if(a!==b){hud();if(b<6&&b)tone(660,.08,.08)}if(!S.time){finger=null;path=[];end()}}
+  const dt=Math.min(.033,last?(t-last)/1000:.016);last=t;
   q.clearRect(0,0,cs*S.w+16,cs*S.h+16);
   const loop=isLoop(path),col=path.length?S.cell[path[0]].c:-1;
   // plateau : cases fusionnées
@@ -314,34 +351,44 @@ function touch(i){
   if(isLoop(path)||!near(S,l).includes(i)||!same(S,l,i))return;
   path.push(i);rings.push({x:X(i%S.w),y:Y(i/S.w|0),t:0,s:.45,c:T.c[S.cell[i].c]});
   if(isLoop(path)){tone(note(4),.3,.1);tone(note(7),.4,.1,'sine',.07);tone(note(10),.5,.1,'sine',.14)}else tone(note(path.length-1))}
-cv.onpointerdown=e=>{if(path.length||S.moves<=0||done(S)||!$('over').hidden)return;const p=pos(e),i=at(p.x,p.y);if(i<0||busy)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}finger={...p,id:e.pointerId};path=[i];rings.push({x:X(i%S.w),y:Y(i/S.w|0),t:0,s:.45,c:T.c[S.cell[i].c]});tone(note(0))};
+cv.onpointerdown=e=>{if(path.length||S.moves<=0||S.time===0||done(S)||!$('over').hidden)return;const p=pos(e),i=at(p.x,p.y);if(i<0||busy)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}S.run=true;finger={...p,id:e.pointerId};path=[i];rings.push({x:X(i%S.w),y:Y(i/S.w|0),t:0,s:.45,c:T.c[S.cell[i].c]});tone(note(0))};
 cv.onpointermove=e=>{if(!finger||e.pointerId!==finger.id)return;const p=pos(e),n=Math.ceil(Math.hypot(p.x-finger.x,p.y-finger.y)/(cs*.25))||1,o={...finger};for(let k=1;k<=n;k++)touch(at(o.x+(p.x-o.x)*k/n,o.y+(p.y-o.y)*k/n));finger.x=p.x;finger.y=p.y};
 cv.onpointerup=e=>{if(!finger||e.pointerId!==finger.id)return;finger=null;const p=path;path=[];if(p.length>1)playMove(p)};
 cv.onpointercancel=()=>{finger=null;path=[]};
 document.addEventListener('touchmove',e=>{if(!$('game').hidden)e.preventDefault()},{passive:false});
 function playMove(p){
-  const R=move(S,p,rnd),game=S;
+  const ice=S.ice.reduce((a,b)=>a+b,0),R=move(S,p,rnd),game=S,nd=R.gone.filter(g=>g.o.k==='dot').length;let stuck=false;
+  const won=count({dots:nd,loops:+R.loop,bombs:R.bombs.length,long:+(new Set(p).size>5),ice:ice-S.ice.reduce((a,b)=>a+b,0),stone:R.gone.filter(g=>g.o.k==='stone').length,anchor:R.got.length});
+  if(S.mode){S.score+=nd;S.turn++;if(S.mode==='temps'&&R.loop)S.time+=1;
+    if(S.mode==='survie'){if(R.loop)S.moves++;if(S.turn%3===0){const l=S.cell.filter(isDot),o=l[Math.random()*l.length|0];if(o){o.k='stone';o.hp=1;delete o.c}if(!hasMove(S)){fill(S,rnd,-1);stuck=!hasMove(S)}}}}
   for(const{i,o}of[...R.gone,...R.got]){const x=X(i%S.w),y=Y(i/S.w|0),c=o.k==='dot'?T.c[o.c]:o.k==='stone'?'#8d8a94':T.c[1];if(!calm)for(let k=0;k<6;k++){const a=Math.random()*TAU,v=60+Math.random()*130;fx.push({x,y,a:Math.cos(a)*v,b:Math.sin(a)*v-60,c,t:0})}}
   for(const i of R.bombs)rings.push({x:X(i%S.w),y:Y(i/S.w|0),t:0,s:1.500,c:T.c[R.c]});
   if(R.bombs.length)tone(90,.4,.25,'triangle');if(R.got.length){tone(784,.3);tone(1175,.4,.1,'sine',.1)}
   if(R.gone.some(g=>g.o.k==='stone'))tone(150,.2,.15,'triangle');
-  $('hint').innerHTML=R.mixed?'<span>Plus aucun coup : on mélange !</span>':'';
+  $('hint').innerHTML=won.length?`<span>Mission réussie, +${won.length} joker${s_(won.length)} !</span>`:R.mixed?'<span>Plus aucun coup : on mélange !</span>':'';
   hud();keep();
-  if(done(S)||S.moves<=0)setTimeout(()=>{if(S===game&&!$('game').hidden)end()},750)}
+  if(done(S)||S.moves<=0||stuck)setTimeout(()=>{if(S===game&&!$('game').hidden)end()},750)}
 function end(){
-  const box=$('over').firstElementChild,win=done(S),day=cur==='jour';
-  if(win){
-    const n=S.moves>=S.total*.25?3:S.moves>=S.total*.1?2:1;[0,2,4,5,7].forEach((k,i)=>tone(note(k+3),.4,.1,'sine',i*.09));
+  const box=$('over').firstElementChild,win=done(S),day=cur==='jour';box.className='panel';let ms=[];
+  if(S.mode){const old=D.rec[S.mode]||0,best=S.score>old;if(best)D.rec[S.mode]=S.score;ms=count({mode:1});tone(note(5),.4);tone(note(7),.5,.1,'sine',.12);
+    box.innerHTML=`<h2>${best&&old?'Nouveau record !':'Bien joué !'}</h2><p style="font-size:52px;line-height:1;font-weight:600">${S.score}</p><p>point${s_(S.score)} effacé${s_(S.score)}${best?'':`, record : ${old}`}</p><button class="big" data-g="again">Rejouer</button><button class="soft" data-g="chal">Autres défis</button><button class="soft" data-g="home">Accueil</button>`;
+  }else   if(win){
+    const n=S.jok?1:S.moves>=S.total*.25?3:S.moves>=S.total*.1?2:1;[0,2,4,5,7].forEach((k,i)=>tone(note(k+3),.4,.1,'sine',i*.09));
     if(day){if(D.day!==today()){D.run=D.day===today(-1)?D.run+1:1;D.day=today()}}
     else{D.stars[cur]=Math.max(D.stars[cur]||0,n);D.lvl=Math.max(D.lvl,cur+1)}
+    ms=count({wins:1,three:+(n===3),daily:+day});
     box.innerHTML=`<div class="stars">${stars(n,52)}</div><h2>${n===3?'Magistral !':n===2?'Bien joué !':'De justesse !'}</h2><p>${S.moves?`Il te restait ${S.moves} coup${S.moves>1?'s':''}.`:'Gagné sur le tout dernier coup.'}</p><button class="big" data-g="next">${day?'Retour à l’accueil':'Niveau suivant'}</button><button class="soft" data-g="again">Rejouer</button>`;
   }else{tone(294,.3);tone(220,.5,.12,'sine',.18);
-    box.innerHTML=`<h2>Presque !</h2><p>Plus de coups. Il manquait :</p><div id="miss" style="display:flex;justify-content:center;gap:22px">${[...$('goals').children].filter((_,i)=>S.goals[i].n>0).map(e=>e.outerHTML).join('')}</div><button class="big" data-g="again">Réessayer</button><button class="soft" data-g="home">Accueil</button>`}
+    box.innerHTML=`<h2>Presque !</h2><p>Plus de coups. Il manquait :</p><div style="display:flex;justify-content:center;gap:22px">${[...$('goals').children].filter((_,i)=>S.goals[i].n>0).map(e=>e.outerHTML).join('')}</div>${D.jk>0?`<button class="big" data-g="joker">Continuer, +5 coups<small>${D.jk} joker${s_(D.jk)} en réserve</small></button>`:''}<button class="${D.jk>0?'soft':'big'}" data-g="again">Réessayer</button><button class="soft" data-g="home">Accueil</button>`}
+  if(ms.length)box.querySelector('button').insertAdjacentHTML('beforebegin',ms.map(m=>`<p><b>Mission réussie, +1 joker</b><br>${m.t}</p>`).join(''));
   if(D.game?.id===cur)D.game=null;save();$('over').hidden=false;box.querySelector('button').focus({preventScroll:true})}
-$('over').onclick=e=>{const g=e.target.closest('button')?.dataset.g;if(!g)return;if(g==='again')start(cur);else if(g==='next'&&cur!=='jour'){sel=cur+1;start(sel)}else{sel=Math.min(sel,D.lvl);home()}};
+$('over').onclick=e=>{const g=e.target.closest('button')?.dataset.g;if(!g)return;
+  if(g==='close'){$('over').hidden=true;home();return}if(g==='chal'){home();sheet(challengeSheet());return}if(g.startsWith('m:')){start(g.slice(2),true);return}
+  if(g==='joker'){D.jk--;S.moves+=5;S.jok=true;$('over').hidden=true;$('hint').innerHTML='';hud();keep();return}
+  if(g==='again')start(cur);else if(g==='next'&&cur!=='jour'){sel=cur+1;start(sel)}else{sel=Math.min(sel,D.lvl);home()}};
 addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!$('game').hidden)keep()});
 /* ---------- démarrage ---------- */
-function boot(d){if(d?.D)load(d.D);sel=D.lvl;home();if(d?.on&&D.game)start(D.game.id,true)}
+function boot(d){if(d?.D)load(d.D);sel=D.lvl;home();missions();if(d?.on&&D.game)start(D.game.id,true)}
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>{if(S&&!$('game').hidden)keep();return JSON.parse(JSON.stringify({D,on:!$('game').hidden}))});
 if(hot?.ready)hot.ready(boot);else boot(hot?.data??{});
