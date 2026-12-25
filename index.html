@@ -150,18 +150,18 @@ function bot(S,rnd){ // joueur automatique correct : sert à doser le nombre de 
 const MASKS=[()=>0,(x,y,w,h)=>(x===0||x===w-1)&&(y===0||y===h-1),(x,y,w,h)=>Math.abs(x-(w-1)/2)<1&&Math.abs(y-(h-1)/2)<1,(x,y,w,h)=>(x===0||x===w-1)&&Math.abs(y-(h-1)/2)<1,(x,y,w,h)=>Math.min(x,w-1-x)+Math.min(y,h-1-y)<2,(x,y,w,h)=>Math.min(x,w-1-x)===1&&Math.min(y,h-1-y)===2];
 function level(n,salt=0){
   const R=mulberry(n*7919+salt*104729+17),pick=a=>a[R()*a.length|0],hard=n%5===0;
-  const w=n<4?5:n<9?6:pick([6,6,7]),h=n<4?6:n<9?6:pick([6,7,7,8]),N=w*h;
+  const w=n<4?5:n<9?6:pick(n<15?[6,6,7]:n<30?[6,7,7,8,8]:[6,7,8,8]),h=n<4?6:n<9?6:pick(n<15?[6,7,7,8]:n<30?[7,8,8,9]:[7,8,9,10,10]),N=w*h,big=n<15?1:Math.max(1,N/46); // grandes grilles : objectifs plus gros
   const S={w,h,nc:n<4?4:5,hole:Array(N).fill(false),ice:Array(N).fill(0),cell:Array(N).fill(null),goals:[],moves:99};
   const m=n<6?MASKS[0]:pick(MASKS);for(let i=0;i<N;i++)S.hole[i]=!!m(i%w,i/w|0,w,h);
   const free=()=>{let i;do i=R()*N|0;while(S.hole[i]||S.cell[i]);return i};
   let f=[];const all=['ice',...(n>=8?['stone']:[]),...(n>=12?['anchor']:[])];
   if(n===4||n===5)f=['ice'];else if(n===8||n===9)f=['stone'];else if(n===12||n===13)f=['anchor'];
   else if(n>5){f=[pick(all)];if(n>14&&(hard||R()<.45)){const g=pick(all);if(g!==f[0])f.push(g)}}
-  if(f.includes('ice')){let k=Math.min(6+(n/4|0),16),q=0;while(k--){const i=free();if(S.ice[i]<(n>18?2:1)){S.ice[i]++;q++}}S.goals.push({t:'ice',n:q})}
-  if(f.includes('stone')){const k=Math.min(4+(n/8|0),9);for(let j=0;j<k;j++)S.cell[free()]={k:'stone',hp:n>22&&R()<.5?2:1};S.goals.push({t:'stone',n:k})}
+  if(f.includes('ice')){let k=Math.round(Math.min(6+(n/4|0),16)*big),q=0;while(k--){const i=free();if(S.ice[i]<(n>18?2:1)){S.ice[i]++;q++}}S.goals.push({t:'ice',n:q})}
+  if(f.includes('stone')){const k=Math.round(Math.min(4+(n/8|0),9)*big);for(let j=0;j<k;j++)S.cell[free()]={k:'stone',hp:n>22&&R()<.5?2:1};S.goals.push({t:'stone',n:k})}
   if(f.includes('anchor')){const k=Math.min(2+(n/20|0),4),xs=[...Array(w).keys()].sort(()=>R()-.5);let q=0;for(const x of xs){if(q===k)break;const c=[];for(let y=0;y<h;y++)if(!S.hole[y*w+x])c.push(y*w+x);if(!S.cell[c[0]]){S.cell[c[0]]={k:'anchor'};q++}}S.goals.push({t:'anchor',n:q})}
   const cs=[...Array(S.nc).keys()].sort(()=>R()-.5).slice(0,Math.max(1,Math.min(n<3?2:3,4-f.length)-(f.length&&R()<.4?1:0)));
-  const base=Math.min(12+n*.6,30);for(const c of cs)S.goals.push({t:'c'+c,n:Math.round(base*(.8+R()*.5))});
+  const base=Math.min(12+n*.6,30)*big;for(const c of cs)S.goals.push({t:'c'+c,n:Math.round(base*(.8+R()*.5))});
   for(let i=0;i<N;i++)if(!S.hole[i]&&!S.cell[i])S.cell[i]={k:'dot',c:R()*S.nc|0};
   fill(S,R,-1);
   const test=()=>{const runs=[];for(let k=0;k<15;k++){const B=clone(S),r=mulberry(n*31+k*977+salt);let t=0;while(!done(B)&&t<60){move(B,bot(B,r),r);t++}runs.push(t)}return runs.sort((a,b)=>a-b)[7]};
